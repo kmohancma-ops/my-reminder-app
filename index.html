@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 AI Life Planner</title>
+    <!-- PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com">
+    
+    <style>
+        :root { --primary: #6366f1; --bg: #f8fafc; --card: #ffffff; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1 { font-size: 24px; color: #1e293b; margin-top: 0; }
+        h3 { font-size: 14px; text-transform: uppercase; color: #64748b; letter-spacing: 1px; }
+        textarea, input { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { background: var(--primary); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: 600; margin-top: 10px; cursor: pointer; }
+        .todo-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .todo-item:last-child { border: 0; }
+        .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; color: white; margin-right: 10px; font-weight: bold; }
+        .p1 { background: #ef4444; } .p2 { background: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>2026 Master Planner</h1>
+        <h3>🤖 SMART Goal Coach (Local AI)</h3>
+        <textarea id="aiInput" placeholder="I want to save money..."></textarea>
+        <button onclick="askAI()">Refine with Local AI</button>
+        <div id="aiResponse" style="margin-top: 15px; font-size: 14px; color: #475569;"></div>
+    </div>
+
+    <div class="card">
+        <h3>📅 Today's 3+1 List</h3>
+        <div id="todoList">
+            <!-- Tasks will appear here -->
+        </div>
+        <input type="text" id="taskInput" placeholder="Add a new task..." style="margin-top:15px;">
+        <button onclick="addTask()" style="background: #10b981;">Add to List</button>
+    </div>
+
+    <script>
+        // CONFIG: Replace this with your Ngrok URL from Step 4
+        const AI_URL = "https://your-ngrok-url.ngrok-free.app";
+
+        async function askAI() {
+            const input = document.getElementById('aiInput').value;
+            const resBox = document.getElementById('aiResponse');
+            resBox.innerText = "Connecting to Local Brain...";
+
+            try {
+                const response = await fetch(AI_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        model: "mistral", // or llama3
+                        prompt: `Turn this into a 2026 SMART goal: ${input}. Be brief.`,
+                        stream: false
+                    })
+                });
+                const data = await response.json();
+                resBox.innerText = data.response;
+            } catch (e) {
+                resBox.innerText = "Error: Ensure Ollama is running and Ngrok is active.";
+            }
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            if(!input.value) return;
+            
+            const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            tasks.push({ text: input.value, done: false });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            input.value = '';
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('todoList');
+            const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            container.innerHTML = tasks.map((t, i) => `
+                <div class="todo-item">
+                    <span class="badge ${i < 3 ? 'p1' : 'p2'}">${i < 3 ? 'TOP 3' : 'WIN'}</span>
+                    <span style="flex-grow:1">${t.text}</span>
+                </div>
+            `).join('');
+        }
+
+        renderTasks();
+    </script>
+</body>
+</html>
